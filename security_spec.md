@@ -8,6 +8,7 @@
 5. `createdAt` and `updatedAt` MUST equal `request.time` on `create`; `createdAt` and `ownerId` are immutable on `update`, and `updatedAt` MUST equal `request.time`.
 6. No shadow fields or oversized strings (`itemName <= 120`, `category <= 60`, `foundLocation <= 120`) are allowed.
 7. List queries MUST explicitly restrict `resource.data.ownerId == request.auth.uid`.
+8. Optional `blindFeature` (max 200 chars) is immutable after `create`; `claimantFeature` (1..200 chars) cannot be set on `create` and is required when transitioning `status` to `'반환 완료'`.
 
 ## 2. Dirty Dozen Attack Payloads (All Expected: `PERMISSION_DENIED`)
 1. **Unauthenticated read/list**: Unauthenticated `getDocs(collection(db, 'lostItems'))`.

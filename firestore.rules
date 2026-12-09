@@ -46,7 +46,9 @@ service cloud.firestore {
           'status',
           'ownerId',
           'createdAt',
-          'updatedAt'
+          'updatedAt',
+          'blindFeature',
+          'claimantFeature'
         ])
         && data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 120
         && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
@@ -54,7 +56,9 @@ service cloud.firestore {
         && data.status is string && data.status in ['보관중', '반환 완료']
         && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
         && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
+        && data.updatedAt is timestamp
+        && (!('blindFeature' in data) || (data.blindFeature is string && data.blindFeature.size() <= 200))
+        && (!('claimantFeature' in data) || (data.claimantFeature is string && data.claimantFeature.size() >= 1 && data.claimantFeature.size() <= 200));
     }
 
     // Collection: /lostItems/{itemId}
@@ -66,6 +70,7 @@ service cloud.firestore {
         && isValidId(itemId)
         && isValidLostItem(incoming())
         && incoming().status == '보관중'
+        && !('claimantFeature' in incoming())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
@@ -78,7 +83,8 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && existing().status == '보관중'
         && incoming().status == '반환 완료'
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        && 'claimantFeature' in incoming()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'claimantFeature', 'updatedAt']);
 
       allow delete: if isVerifiedUser()
         && isValidId(itemId)

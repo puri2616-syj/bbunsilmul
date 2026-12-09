@@ -44,6 +44,18 @@
           "type": "string",
           "format": "date-time",
           "description": "마지막 상태 변경 서버 시각"
+        },
+        "blindFeature": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "등록 시 입력한 비공개 분실물 특징(블라인드)"
+        },
+        "claimantFeature": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "반환 시 수령인이 입력한 분실물 특징"
         }
       },
       "required": [

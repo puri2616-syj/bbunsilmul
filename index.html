@@ -687,6 +687,124 @@
         color: var(--text-secondary);
       }
 
+      /* Blind Mode & Return Verification Modal */
+      .list-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .blind-toggle-btn {
+        min-height: 32px;
+        padding: 4px 11px;
+        font-size: 12px;
+        font-weight: 600;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg-surface);
+        color: var(--text-secondary);
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+      }
+
+      .blind-toggle-btn[aria-pressed="true"] {
+        background-color: var(--text-primary);
+        color: #ffffff;
+        border-color: var(--text-primary);
+      }
+
+      .blind-masked {
+        color: var(--text-muted);
+        letter-spacing: 0.02em;
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background-color: rgba(15, 23, 42, 0.48);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .modal-backdrop[hidden] {
+        display: none;
+      }
+
+      .modal-dialog {
+        width: 100%;
+        max-width: 460px;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+      }
+
+      .modal-header {
+        padding: 18px 22px;
+        border-bottom: 1px solid var(--border-hairline);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .modal-title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .modal-close-btn {
+        min-width: 32px;
+        min-height: 32px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 18px;
+        line-height: 1;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+      }
+
+      .modal-close-btn:hover {
+        background-color: var(--bg-subtle);
+        color: var(--text-primary);
+      }
+
+      .modal-body {
+        padding: 20px 22px 22px;
+      }
+
+      .modal-meta {
+        margin: 0 0 12px;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+
+      .modal-desc {
+        margin: 0 0 16px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--text-primary);
+        padding: 10px 12px;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-sm);
+      }
+
+      .modal-actions {
+        margin-top: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+
       .footer {
         max-width: 1200px;
         margin: 0 auto;
@@ -878,6 +996,17 @@
                     />
                   </div>
                 </div>
+                <div class="field" style="margin-top: 14px;">
+                  <label for="blind-feature" class="field-label">분실물 특징 (블라인드 · 반환 확인용, 선택)</label>
+                  <input
+                    id="blind-feature"
+                    name="blindFeature"
+                    type="text"
+                    class="field-input"
+                    maxlength="200"
+                    placeholder="예: 손잡이 노란 스티커, 카드 2장 포함 (목록에서 비공개 처리)"
+                  />
+                </div>
                 <div class="form-actions">
                   <span id="register-feedback" class="form-message muted" role="status" aria-live="polite">
                     물품명, 분류, 발견 장소를 입력한 뒤 등록하세요.
@@ -891,7 +1020,18 @@
           <section id="list-section" class="panel" aria-labelledby="list-heading">
             <div class="panel-header">
               <h2 id="list-heading" class="panel-title">분실물 보관 목록</h2>
-              <span id="list-count-caption" class="panel-caption tabular-nums">0건 표시</span>
+              <div class="list-header-actions">
+                <button
+                  id="blind-toggle-btn"
+                  type="button"
+                  class="blind-toggle-btn"
+                  aria-pressed="false"
+                  title="방문자 확인 시 물품명과 발견 장소를 가립니다"
+                >
+                  블라인드 모드: 꺼짐
+                </button>
+                <span id="list-count-caption" class="panel-caption tabular-nums">0건 표시</span>
+              </div>
             </div>
 
             <div class="toolbar">
@@ -1001,6 +1141,38 @@
       <span>분실물 관리 대장 · Firebase Firestore 연동</span>
       <span>단일 HTML 문서 · GitHub Pages 정적 호스팅 지원</span>
     </footer>
+
+    <!-- Blind Feature Verification Modal for Return -->
+    <div id="return-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="return-modal-title" hidden>
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3 id="return-modal-title" class="modal-title">분실물 반환 본인 확인</h3>
+          <button id="return-modal-close" type="button" class="modal-close-btn" aria-label="창 닫기">×</button>
+        </div>
+        <div class="modal-body">
+          <p id="return-modal-meta" class="modal-meta"></p>
+          <p id="return-modal-desc" class="modal-desc"></p>
+          <form id="return-verify-form" novalidate>
+            <div class="field">
+              <label for="return-feature-input" class="field-label">본인의 분실물 특징</label>
+              <input
+                id="return-feature-input"
+                type="text"
+                class="field-input"
+                maxlength="200"
+                placeholder="예: 파란색 키링, 뒷면 스크래치 등"
+                required
+              />
+            </div>
+            <p id="return-modal-error" class="form-message error" style="margin: 10px 0 0;" hidden></p>
+            <div class="modal-actions">
+              <button id="return-modal-cancel" type="button" class="btn btn-secondary">취소</button>
+              <button id="return-modal-submit" type="submit" class="btn btn-primary">특징 확인 후 반환 완료</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
 
     <script type="module">
       import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
@@ -1114,15 +1286,27 @@
       const itemNameInput = document.getElementById('item-name');
       const itemCategoryInput = document.getElementById('item-category');
       const foundLocationInput = document.getElementById('found-location');
+      const blindFeatureInput = document.getElementById('blind-feature');
       const registerFeedback = document.getElementById('register-feedback');
       const registerSubmitBtn = document.getElementById('register-submit-btn');
 
       const listContainer = document.getElementById('list-container');
       const listCountCaption = document.getElementById('list-count-caption');
       const listErrorBanner = document.getElementById('list-error-banner');
+      const blindToggleBtn = document.getElementById('blind-toggle-btn');
       const categoryFilter = document.getElementById('category-filter');
       const searchInput = document.getElementById('search-input');
       const filterButtons = Array.from(document.querySelectorAll('.segmented-btn[data-filter]'));
+
+      const returnModal = document.getElementById('return-modal');
+      const returnModalMeta = document.getElementById('return-modal-meta');
+      const returnModalDesc = document.getElementById('return-modal-desc');
+      const returnVerifyForm = document.getElementById('return-verify-form');
+      const returnFeatureInput = document.getElementById('return-feature-input');
+      const returnModalError = document.getElementById('return-modal-error');
+      const returnModalClose = document.getElementById('return-modal-close');
+      const returnModalCancel = document.getElementById('return-modal-cancel');
+      const returnModalSubmit = document.getElementById('return-modal-submit');
 
       const calcForm = document.getElementById('calc-form');
       const calcFoundDateInput = document.getElementById('calc-found-date');
@@ -1145,6 +1329,8 @@
       let activeFilter = 'all';
       let activeCategory = 'all';
       let searchQuery = '';
+      let isBlindMode = false;
+      let pendingReturnItem = null;
       let unsubscribeItems = null;
 
       // Date Helpers
@@ -1365,23 +1551,40 @@
           const nameTd = document.createElement('td');
           const nameStrong = document.createElement('strong');
           nameStrong.style.fontWeight = '600';
-          nameStrong.textContent = item.itemName;
+          if (isBlindMode) {
+            nameStrong.className = 'blind-masked';
+            nameStrong.textContent = '블라인드 보호중';
+          } else {
+            nameStrong.textContent = item.itemName;
+          }
           const timeSub = document.createElement('span');
           timeSub.className = 'cell-sub tabular-nums';
-          timeSub.textContent = formatTimestamp(item.createdAt);
+          const blindHint = item.blindFeature ? ' · 블라인드 특징 등록됨' : '';
+          timeSub.textContent = `${formatTimestamp(item.createdAt)}${blindHint}`;
           nameTd.append(nameStrong, timeSub);
 
           const categoryTd = document.createElement('td');
           categoryTd.textContent = item.category;
 
           const locationTd = document.createElement('td');
-          locationTd.textContent = item.foundLocation;
+          if (isBlindMode) {
+            locationTd.className = 'blind-masked';
+            locationTd.textContent = '비공개';
+          } else {
+            locationTd.textContent = item.foundLocation;
+          }
 
           const statusTd = document.createElement('td');
           const statusSpan = document.createElement('span');
           statusSpan.className = `status-text ${item.status === '보관중' ? 'holding' : 'returned'}`;
           statusSpan.textContent = item.status;
           statusTd.appendChild(statusSpan);
+          if (item.status === '반환 완료' && item.claimantFeature) {
+            const featureSub = document.createElement('span');
+            featureSub.className = 'cell-sub';
+            featureSub.textContent = `확인 특징: ${item.claimantFeature}`;
+            statusTd.appendChild(featureSub);
+          }
 
           const actionsTd = document.createElement('td');
           actionsTd.className = 'actions-cell';
@@ -1393,7 +1596,7 @@
             returnBtn.type = 'button';
             returnBtn.className = 'btn-action-sm';
             returnBtn.textContent = '반환 완료';
-            returnBtn.addEventListener('click', () => handleMarkReturned(item.id, returnBtn));
+            returnBtn.addEventListener('click', () => openReturnModal(item));
             actionsGroup.appendChild(returnBtn);
           }
 
@@ -1478,6 +1681,8 @@
                 itemName: data.itemName ?? '',
                 category: data.category ?? '',
                 foundLocation: data.foundLocation ?? '',
+                blindFeature: data.blindFeature ?? '',
+                claimantFeature: data.claimantFeature ?? '',
                 status: data.status === '반환 완료' ? '반환 완료' : '보관중',
                 createdAt: data.createdAt ?? null,
                 updatedAt: data.updatedAt ?? null,
@@ -1529,6 +1734,7 @@
           isLoadingItems = false;
           activeCategory = 'all';
           syncCategoryOptions();
+          closeReturnModal();
           authUserName.hidden = true;
           authUserName.textContent = '';
           authBtn.textContent = 'Google 로그인';
@@ -1548,6 +1754,7 @@
         const itemName = itemNameInput.value.trim().slice(0, 120);
         const category = itemCategoryInput.value.trim().slice(0, 60);
         const foundLocation = foundLocationInput.value.trim().slice(0, 120);
+        const blindFeature = blindFeatureInput.value.trim().slice(0, 200);
 
         if (!itemName || !category || !foundLocation) {
           setFeedback(registerFeedback, '물품명, 분류, 발견 장소를 모두 입력해 주세요.', 'error');
@@ -1558,16 +1765,21 @@
         setFeedback(registerFeedback, 'Firestore에 저장하는 중입니다...', 'muted');
 
         const collectionPath = 'lostItems';
+        const payload = {
+          itemName,
+          category,
+          foundLocation,
+          status: '보관중',
+          ownerId: currentUser.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+        if (blindFeature) {
+          payload.blindFeature = blindFeature;
+        }
+
         try {
-          await addDoc(collection(db, collectionPath), {
-            itemName,
-            category,
-            foundLocation,
-            status: '보관중',
-            ownerId: currentUser.uid,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
+          await addDoc(collection(db, collectionPath), payload);
 
           registerForm.reset();
           itemNameInput.focus();
@@ -1584,26 +1796,110 @@
         }
       });
 
-      // Mark Item as Returned
-      async function handleMarkReturned(itemId, buttonEl) {
-        if (!currentUser) return;
-        buttonEl.disabled = true;
-        const docPath = `lostItems/${itemId}`;
+      // Blind Verification Modal & Return Flow
+      function normalizeFeatureText(value) {
+        return value.trim().toLowerCase().replace(/\s+/g, ' ');
+      }
+
+      function matchesBlindFeature(savedFeature, enteredFeature) {
+        const savedNorm = normalizeFeatureText(savedFeature);
+        const enteredNorm = normalizeFeatureText(enteredFeature);
+        if (!savedNorm) {
+          return enteredNorm.length >= 2;
+        }
+        if (enteredNorm.length < 2) {
+          return false;
+        }
+        return (
+          savedNorm === enteredNorm ||
+          savedNorm.includes(enteredNorm) ||
+          enteredNorm.includes(savedNorm)
+        );
+      }
+
+      function openReturnModal(item) {
+        pendingReturnItem = item;
+        const displayTitle = isBlindMode ? '블라인드 보호중' : item.itemName;
+        returnModalMeta.textContent = `분류: ${item.category} · 물품명: ${displayTitle}`;
+        if (item.blindFeature) {
+          returnModalDesc.textContent =
+            '이 물품은 블라인드 특징이 등록되어 있습니다. 분실물을 찾으러 온 분이 말한 분실물 특징을 입력해 일치해야 반환할 수 있습니다.';
+        } else {
+          returnModalDesc.textContent =
+            '분실물을 찾으러 온 분이 확인한 본인의 분실물 특징(색상, 스티커, 내용물 등)을 입력해야 반환 완료로 처리할 수 있습니다.';
+        }
+        returnFeatureInput.value = '';
+        returnModalError.hidden = true;
+        returnModalError.textContent = '';
+        returnModalSubmit.disabled = false;
+        returnModal.hidden = false;
+        returnFeatureInput.focus();
+      }
+
+      function closeReturnModal() {
+        pendingReturnItem = null;
+        returnModal.hidden = true;
+        returnFeatureInput.value = '';
+        returnModalError.hidden = true;
+        returnModalError.textContent = '';
+        returnModalSubmit.disabled = false;
+      }
+
+      function showReturnModalError(message) {
+        returnModalError.textContent = message;
+        returnModalError.hidden = false;
+      }
+
+      returnModalClose.addEventListener('click', closeReturnModal);
+      returnModalCancel.addEventListener('click', closeReturnModal);
+      returnModal.addEventListener('click', (event) => {
+        if (event.target === returnModal) {
+          closeReturnModal();
+        }
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !returnModal.hidden) {
+          closeReturnModal();
+        }
+      });
+
+      returnVerifyForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!currentUser || !pendingReturnItem) return;
+
+        const enteredFeature = returnFeatureInput.value.trim().slice(0, 200);
+        if (enteredFeature.length < 2) {
+          showReturnModalError('본인의 분실물 특징을 2자 이상 구체적으로 입력해 주세요.');
+          return;
+        }
+
+        if (pendingReturnItem.blindFeature && !matchesBlindFeature(pendingReturnItem.blindFeature, enteredFeature)) {
+          showReturnModalError('입력한 특징이 등록된 블라인드 특징과 일치하지 않습니다. 다시 확인해 주세요.');
+          return;
+        }
+
+        returnModalSubmit.disabled = true;
+        returnModalError.hidden = true;
+
+        const targetId = pendingReturnItem.id;
+        const docPath = `lostItems/${targetId}`;
         try {
-          await updateDoc(doc(db, 'lostItems', itemId), {
+          await updateDoc(doc(db, 'lostItems', targetId), {
             status: '반환 완료',
+            claimantFeature: enteredFeature,
             updatedAt: serverTimestamp(),
           });
+          closeReturnModal();
         } catch (error) {
-          buttonEl.disabled = false;
-          showListError(friendlyFirestoreMessage(error));
+          returnModalSubmit.disabled = false;
+          showReturnModalError(friendlyFirestoreMessage(error));
           try {
             handleFirestoreError(error, OperationType.UPDATE, docPath);
           } catch {
             // Logged structured error
           }
         }
-      }
+      });
 
       // Delete Item
       async function handleDeleteItem(itemId, buttonEl) {
@@ -1623,7 +1919,14 @@
         }
       }
 
-      // Filter & Search Listeners
+      // Blind Mode Toggle & Filter / Search Listeners
+      blindToggleBtn.addEventListener('click', () => {
+        isBlindMode = !isBlindMode;
+        blindToggleBtn.setAttribute('aria-pressed', isBlindMode ? 'true' : 'false');
+        blindToggleBtn.textContent = isBlindMode ? '블라인드 모드: 켜짐' : '블라인드 모드: 꺼짐';
+        renderList();
+      });
+
       filterButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
           activeFilter = btn.dataset.filter || 'all';
